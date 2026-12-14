@@ -58,7 +58,7 @@ This is the whole tool, not a sample of one. There is nothing to buy, no account
 python3 -m unittest discover -s tests
 ```
 
-25 tests. They build small projects in a temp directory and cover each language pattern, the env file parsing (comments, blanks, `export`, quoted values, `ENV.fetch` with a default), a computed name being flagged rather than guessed, `--ignore` removing a name from both lists, `node_modules` and `.git` being skipped, and every exit code.
+26 tests. They build small projects in a temp directory and cover each language pattern, the env file parsing (comments, blanks, `export`, quoted values, `ENV.fetch` with a default), a computed name being flagged rather than guessed, `--ignore` removing a name from both lists, `node_modules` and `.git` being skipped, and every exit code.
 
 Requires Python 3.8 or newer. No dependencies, no build step.
 
