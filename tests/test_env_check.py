@@ -178,6 +178,57 @@ class Filtering(EnvCase):
         self.assertEqual(sites[-1], "and 1 more")
 
 
+class ARealProject(EnvCase):
+    """One project shaped like the ones this is pointed at.
+
+    Every idiom has its own test and both directions are covered, which proves
+    the patterns. This is the other question: pointed at a small project with
+    two source directories, a Windows line ending, a comment, an export and a
+    quoted value, does it name the right two things and stay quiet about the
+    rest?
+    """
+
+    def test_a_small_project_with_both_kinds_of_drift(self):
+        # Written with \r\n on purpose: an env file that has been through a
+        # Windows editor is ordinary, and a parser that keeps the carriage
+        # return would report every variable as missing.
+        self.write(".env.example",
+                   "# what this service needs\r\n"
+                   "API_KEY=replace-me\r\n"
+                   "export DATABASE_URL=\"postgres://localhost/app\"\r\n"
+                   "UNUSED_ONE=1\r\n")
+        self.write("src/settings.py", 'import os\n\nKEY = os.environ["API_KEY"]\n')
+        self.write("app/main.py",
+                   "import os\n\n"
+                   'url = os.getenv("DATABASE_URL")\n'
+                   'flag = os.environ.get("EXTRA_FLAG", "off")\n')
+
+        code, out, err = self.run_tool()
+        self.assertEqual(code, 1)
+        self.assertIn("declares 3 variables", out)
+        self.assertIn("EXTRA_FLAG", out)
+        self.assertIn("UNUSED_ONE", out)
+        # Named once each, in the right list, and the two that agree are in
+        # neither list.
+        self.assertEqual(out.count("EXTRA_FLAG"), 1)
+        self.assertEqual(out.count("UNUSED_ONE"), 1)
+        self.assertNotIn("API_KEY ", out)
+        self.assertNotIn("DATABASE_URL ", out)
+
+    def test_a_variable_with_a_default_is_still_reported(self):
+        # Documented as a limit: values and defaults are out of scope, so a
+        # variable the code falls back on is still one the env file does not
+        # declare. This holds the documented behaviour in place, so changing it
+        # has to be a decision rather than an accident.
+        self.write(".env.example", "PORT=8000\n")
+        self.write("src/settings.py",
+                   'import os\n\nport = os.environ.get("PORT")\n'
+                   'debug = os.environ.get("DEBUG", "0")\n')
+        code, out, err = self.run_tool()
+        self.assertEqual(code, 1)
+        self.assertIn("DEBUG", out)
+
+
 class Command(EnvCase):
     def test_json_has_the_documented_shape(self):
         self.write(".env.example", "OLD=x\n")
